@@ -1,6 +1,7 @@
 import mediapipe as mp
 from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
+import cv2
 
 class Gesture:
     def __init__(self):
@@ -10,11 +11,10 @@ class Gesture:
         self.recognizer = vision.GestureRecognizer.create_from_options(self.options)
 
     def recognition(self, frame):
-        self.rgb_frame = frame[:, :, [2, 1, 0]] #bgr to rgb
+        self.rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         self.mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=self.rgb_frame)
 
         self.recognition_result = self.recognizer.recognize(self.mp_image)
-
 
         gesture_hand = {}
         if self.recognition_result.gestures and self.recognition_result.handedness:
@@ -33,11 +33,38 @@ class Gesture:
                     
                 elif hand_side == "Right":
                     gesture_hand["Right"] = gesture_name
-                else:
-                    gesture_hand["Left"] = ""
-                    gesture_hand["Right"] = ""
 
         return gesture_hand
 
-if __name__ == "__mai__":
-    
+if __name__ == "__main__":
+    gesture = Gesture()
+
+
+    cap = cv2.VideoCapture(0)
+
+    # Request a smaller camera frame size (may depend on camera/driver support)
+    cap.set(cv2.CAP_PROP_FRAME_WIDTH, 320)
+    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 240)
+
+    while cap.isOpened():
+        ret, frame = cap.read()
+        if not ret:
+            break
+
+        # Ensure exact size for downstream processing/display
+        frame = cv2.resize(frame, (320, 240), interpolation=cv2.INTER_AREA)
+        gest = gesture.recognition(frame)
+
+        if "Left" in gest:
+            print(f'Left: {gest["Left"]}')
+        elif "Right" in gest:
+            print(f'Right: {gest["Right"]}')
+
+
+        cv2.imshow('MediaPipe Gesture Recognition', frame)
+
+        if cv2.waitKey(1) == 27:
+            break
+
+    cap.release()
+    cv2.destroyAllWindows()
