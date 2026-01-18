@@ -1,201 +1,12 @@
-# import pygame
-# import sys
-# from UI import Text
-# from manage_json import load_quiz
-
-# # --- การตั้งค่าเริ่มต้น ---
-# pygame.init()
-# text_tool = Text()
-
-# BASE_W, BASE_H = 1280, 720
-# screen = pygame.display.set_mode((BASE_W, BASE_H), pygame.RESIZABLE)
-# pygame.display.set_caption("English Quiz - Time & Key Control")
-# clock = pygame.time.Clock()
-
-# # --- ฟอนต์และการคำนวณสัดส่วน ---
-# FONT_PATH = "Fonts/TA_8bit/TA_8_bit.ttf"
-# BASE_FONT_SIZE = 65
-
-# def get_current_font(w, h, font_path=FONT_PATH, base_size=BASE_FONT_SIZE):
-#     ratio = min(w / BASE_W, h / BASE_H)
-#     size = max(12, int(base_size * ratio))
-#     try:
-#         return text_tool.font(font_path, size), ratio
-#     except:
-#         return pygame.font.SysFont("Arial", size), ratio
-
-# # --- ฟังก์ชัน Typewriter ---
-# def typewriter(text, index, speed, dt):
-#     finished = False
-#     if index < len(text):
-#         index += speed * dt
-#         index = min(index, len(text))
-#     else:
-#         finished = True
-#     return index, text[:int(index)], finished
-
-# # --- ฟังก์ชัน ตรวจสอบคำตอบ ---
-# def logic_check_answer(user_answer, correct_answer):
-#     if user_answer is None:
-#         return False
-#     elif user_answer == correct_answer:
-#         return True
-#     else:
-#         return False
-
-# # --- ตัวแปรสถานะเกม ---
-# quiz_list = load_quiz("json/quiz.json")
-# quiz_index = 0
-# char_index = 0
-# typing_speed = 30
-# current_displayed_text = ""
-# typing_finished = False
-# game_over = False
-
-# # ตัวแปรระบบเวลา
-# wait_timer = 0
-# WAIT_DURATION = 2.0  # รอ 2 วินาทีหลังจากพิมพ์จบ
-
-# fullscreen = False
-# running = True
-
-# question_thai = ""
-# question_eng = ""
-
-# answer_pred = False
-# answer_fact = False
-
-# score = 0
-
-# while running:
-#     dt = clock.tick(60) / 1000.0
-#     win_w, win_h = screen.get_size()
-#     current_font, current_ratio = get_current_font(win_w, win_h, base_size=88)
-#     current_font_eng, current_ratio_eng = get_current_font(win_w, win_h, base_size=48)
-    
-#     # --- 1. การจัดการ Event ---
-#     for event in pygame.event.get():
-#         if event.type == pygame.QUIT:
-#             running = False
-        
-#         elif event.type == pygame.VIDEORESIZE:
-#             if not fullscreen:
-#                 screen = pygame.display.set_mode((event.w, event.h), pygame.RESIZABLE)
-
-#         elif event.type == pygame.KEYDOWN:
-#             if event.key == pygame.K_f:
-#                 fullscreen = not fullscreen
-#                 screen = pygame.display.set_mode((0,0), pygame.FULLSCREEN) if fullscreen else pygame.display.set_mode((BASE_W, BASE_H), pygame.RESIZABLE)
-            
-#             # กด N เพื่อข้ามทันที (ไม่ว่าจะพิมพ์เสร็จหรือไม่ก็ตาม)
-#             if event.key == pygame.K_y or event.key == pygame.K_n:
-#                 if not game_over:
-#                     if quiz_index < len(quiz_list) - 1:
-#                         quiz_index += 1
-#                         char_index = 0
-#                         wait_timer = 0
-#                         typing_finished = False
-#                     else:
-#                         game_over = True
-
-#                     if event.key == pygame.K_y:
-#                         answer_pred = True
-#                     elif event.key == pygame.K_n:
-#                         answer_pred = False
-
-#                     if logic_check_answer(answer_pred, answer_fact):
-#                         score += 1 
-
-#     # --- 2. อัปเดตตรรกะ (Update Logic) ---
-#     if not game_over and quiz_index < len(quiz_list):
-#         target_text = quiz_list[quiz_index]["คำถาม"]
-#         q = target_text.split('(')
-#         question_thai = q[0].strip()
-#         question_eng = q[1].replace(')', '').strip()
-
-#         aws_text = quiz_list[quiz_index]["คำตอบ"]
-#         answer_fact = quiz_list[quiz_index]["เฉลย"]
-        
-#         # รันการพิมพ์ดีด
-#         char_index, current_displayed_text, typing_finished = typewriter(question_thai, char_index, typing_speed, dt)
-        
-#         # ถ่ายโอนไปยังข้อถัดไปอัตโนมัติ (เฉพาะเมื่อพิมพ์เสร็จแล้วครบ 2 วินาที)
-#         if typing_finished:
-#             wait_timer += dt
-#             if wait_timer >= WAIT_DURATION:
-#                 if quiz_index < len(quiz_list) - 1:
-#                     quiz_index += 1
-#                     char_index = 0
-#                     wait_timer = 0
-#                     typing_finished = False
-
-#                     if answer_pred or not answer_pred:
-#                         answer_pred = None
-#                 else:
-#                     game_over = True
-                
-#                 if logic_check_answer(answer_pred, answer_fact):
-#                     score += 1  
-
-
-#     elif game_over:
-#         current_displayed_text = "จบการทดสอบแล้ว! เก่งมาก"
-
-#     # --- 3. การวาดผล (Drawing) ---
-#     screen.fill((30, 30, 30))
-    
-#     # วาดข้อความคำถาม
-    
-#     if not game_over:
-#         text_pos = (win_w // 2, win_h // 2 - 100 * current_ratio)
-#         text_tool.draw_text(screen, current_font, current_displayed_text, text_pos, color="white", center=True)
-
-#     else:
-#         text_pos = (win_w // 2, win_h // 2 - 20 * current_ratio)
-#         text_tool.draw_text(screen, current_font, current_displayed_text, text_pos, color="white", center=True)
-
-
-#     if typing_finished and not game_over:
-#         text_tool.draw_text(screen, current_font_eng, f"({question_eng})", (win_w // 2, win_h // 2 - 20 * current_ratio_eng), color="lightblue", center=True)
-#         text_tool.draw_text(screen, current_font_eng, f"{aws_text}", (win_w // 2, win_h // 2 + 40 * current_ratio_eng), color="yellow", center=True)
-    
-#     # วาดคำแนะนำ UI
-#     hint_size = int(25 * current_ratio)
-#     try:
-#         hint_font = text_tool.font(FONT_PATH, hint_size)
-#     except:
-#         hint_font = pygame.font.SysFont("Arial", hint_size)
-
-#     score_font = text_tool.font(FONT_PATH, int(80 * current_ratio))
-
-#     if not game_over:
-#         if typing_finished:
-#             # แจ้งเวลานับถอยหลัง
-#             remaining = max(0, WAIT_DURATION - wait_timer)
-#             msg = f"ข้อถัดไปใน {remaining:.1f} วินาที (หรือกด N)"
-#             text_tool.draw_text(screen, hint_font, msg, (win_w // 2, win_h // 2 + 100 * current_ratio), color="yellow", center=True)
-#         else:
-#             # แจ้งว่ากดข้ามได้ขณะพิมพ์
-#             text_tool.draw_text(screen, hint_font, "กด N เพื่อข้ามการพิมพ์", (win_w // 2, win_h // 2 + 100 * current_ratio), color="gray", center=True)
-#         score_msg = f"คะแนนของคุณ: {score} / {len(quiz_list)}"
-#         text_tool.draw_text(screen, hint_font, score_msg, (20, 20 * current_ratio), color="lightgreen")
-#     else:
-#         # แสดงคะแนนเมื่อจบเกม
-#         score_msg = f"คะแนนของคุณ: {score} / {len(quiz_list)}"
-#         text_tool.draw_text(screen, score_font, score_msg, (win_w // 2, win_h // 2 + 80 * current_ratio), color="lightgreen", center=True)
-    
-    
-    
-#     pygame.display.flip()
-
-# pygame.quit()
-# sys.exit()
-
 import pygame
 import sys
 from dataclasses import dataclass
 from UI import Text
 from manage_json import load_quiz
+from gestur_reg_game import Gesture, video_capture
+
+gesture = Gesture()
+video = video_capture()
 
 # -----------------------------
 # Config
@@ -351,6 +162,18 @@ while running:
     win_w, win_h = screen.get_size()
     ratio, font_th, font_en, font_hint, font_score_big = make_fonts(text_tool, win_w, win_h)
 
+
+    frame = video.read()
+    if frame is None:
+        break
+    
+    gest = gesture.recognition(frame)
+
+    if "Left" in gest:
+        print(f'Left: {gest["Left"]}')
+    elif "Right" in gest:
+        print(f'Right: {gest["Right"]}')
+
     # -----------------------------
     # Events
     # -----------------------------
@@ -428,4 +251,5 @@ while running:
     pygame.display.flip()
 
 pygame.quit()
+video.release()
 sys.exit()

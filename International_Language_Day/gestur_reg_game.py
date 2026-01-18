@@ -6,8 +6,8 @@ import pygame
 import numpy as np
 
 class Gesture:
-    def __init__(self):
-        self.model_path = 'gesture_recognizer.task'
+    def __init__(self, model_path='model/gesture_recognizer.task'):
+        self.model_path = model_path
         self.base_options = python.BaseOptions(model_asset_path=self.model_path)
         self.options = vision.GestureRecognizerOptions(base_options=self.base_options, num_hands=2)
         self.recognizer = vision.GestureRecognizer.create_from_options(self.options)
@@ -37,16 +37,31 @@ class Gesture:
                     gesture_hand["Right"] = gesture_name
 
         return gesture_hand
+    
 
+class video_capture:
+    def __init__(self):
+        self.cap = cv2.VideoCapture(0)
+        self.width = 320
+        self.height = 240
+        self.cap.set(cv2.CAP_PROP_FRAME_WIDTH,self.width)
+        self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, self.height)
+
+    def read(self):
+        ret, frame = self.cap.read()
+        if not ret:
+            return None
+        frame = cv2.resize(frame, (self.width, self.height), interpolation=cv2.INTER_AREA)
+        return frame
+
+    def release(self):
+        self.cap.release()
+
+        
 if __name__ == "__main__":
     gesture = Gesture()
+    video = video_capture()
 
-
-    cap = cv2.VideoCapture(0)
-
-    # Request a smaller camera frame size (may depend on camera/driver support)
-    cap.set(cv2.CAP_PROP_FRAME_WIDTH, 320)
-    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 240)
 
     pygame.init()
     screen = pygame.display.set_mode((320, 240))
@@ -55,19 +70,18 @@ if __name__ == "__main__":
 
     running = True
 
-    while running and cap.isOpened():
+    while running:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
             elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
                 running = False
 
-        ret, frame = cap.read()
-        if not ret:
+        frame = video.read()
+        if frame is None:
             break
-
+      
         # Ensure exact size for downstream processing/display
-        frame = cv2.resize(frame, (320, 240), interpolation=cv2.INTER_AREA)
         gest = gesture.recognition(frame)
 
         if "Left" in gest:
@@ -83,5 +97,5 @@ if __name__ == "__main__":
         pygame.display.flip()
         clock.tick(30)
 
-    cap.release()
+    video.release()
     pygame.quit()
