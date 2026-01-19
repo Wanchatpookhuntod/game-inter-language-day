@@ -27,17 +27,42 @@ class Gesture:
                 gesture_name = self.recognition_result.gestures[i][0].category_name
 
                 # --- แยกการทำงานตามข้างของมือ ---
-
                 hand_side = "Left" if hand_side == "Right" else "Right"
 
                 if hand_side == "Left":
                     gesture_hand["Left"] = gesture_name
                     
-                elif hand_side == "Right":
+                if hand_side == "Right":
                     gesture_hand["Right"] = gesture_name
 
         return gesture_hand
     
+    def gesture_to_pred(gesture_value):
+        """
+        แปลง gesture เป็น True/False
+        รองรับทั้ง:
+        - string: "Thumb_Up" / "Thumb_Down"
+        - int: 5 / 4 (ถ้าคุณใช้โหมดเลข)
+        """
+        if gesture_value is None:
+            return None
+
+        if isinstance(gesture_value, (int, np.integer)):
+            if gesture_value == 5:
+                return True
+            if gesture_value == 4:
+                return False
+            return None
+
+        if isinstance(gesture_value, str):
+            name = gesture_value.strip()
+            if name == "Thumb_Up":
+                return True
+            if name == "Thumb_Down":
+                return False
+            return None
+
+        return None
 
 class video_capture:
     def __init__(self):
@@ -57,7 +82,20 @@ class video_capture:
     def release(self):
         self.cap.release()
 
-        
+    def frame_to_pygame_surface(self, frame_bgr):
+        # แปลงภาพจาก OpenCV (BGR) -> pygame Surface
+        rgb = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
+        rgb = np.rot90(rgb)  # ให้แกนตรงกับ pygame.surfarray
+        return pygame.surfarray.make_surface(rgb)
+        # แสดงภาพกล้องมุมซ้ายบน
+        # cam_surface = frame_to_pygame_surface(frame)
+        # screen.blit(cam_surface, (20, 20))
+
+    
+
+
+
+
 if __name__ == "__main__":
     gesture = Gesture()
     video = video_capture()

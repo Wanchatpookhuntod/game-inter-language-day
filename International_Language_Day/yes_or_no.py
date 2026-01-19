@@ -198,7 +198,7 @@ fullscreen = False
 running = True
 
 gesture_cooldown = 0.0
-GESTURE_COOLDOWN_TIME = 1  # กันตอบซ้ำ 0.8 วิ
+GESTURE_COOLDOWN_TIME = 2  # กันตอบซ้ำ 0.8 วิ
 
 while running:
     dt = clock.tick(60) / 1000.0
@@ -253,6 +253,9 @@ while running:
     # Draw
     # -----------------------------
     screen.fill((30, 30, 30))
+    if frame is not None:
+        cam_surface = video.frame_to_pygame_surface(frame)
+        screen.blit(cam_surface, ((win_w // 2) - (320//2), 20))
 
     if state.game_over:
         msg = "จบการทดสอบแล้ว! เก่งมาก"
