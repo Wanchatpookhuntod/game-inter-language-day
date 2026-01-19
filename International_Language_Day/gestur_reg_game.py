@@ -6,7 +6,7 @@ import pygame
 import numpy as np
 
 class Gesture:
-    def __init__(self, model_path='model/gesture_recognizer.task'):
+    def __init__(self, model_path='assets/models/gesture_recognizer.task'):
         self.model_path = model_path
         self.base_options = python.BaseOptions(model_asset_path=self.model_path)
         self.options = vision.GestureRecognizerOptions(base_options=self.base_options, num_hands=2)

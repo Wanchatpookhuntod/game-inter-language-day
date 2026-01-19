@@ -4,18 +4,53 @@ from dataclasses import dataclass
 from UI import Text
 from manage_json import load_quiz
 from gestur_reg_game import Gesture, video_capture
+import numpy as np
 
 gesture = Gesture()
 video = video_capture()
+
+
+def gesture_to_pred(gest_value_right, gest_value_left=None):
+    """
+    รับค่าได้ทั้ง:
+    - string: "Thumb_Up" / "Thumb_Down"
+    - int: 5 / 4
+    คืนค่า:
+    - True / False / None
+    """
+    if gest_value_right is None and gest_value_left is None:
+        return None
+
+    if gest_value_left.strip() == "Open_Palm":
+    # numeric mapping
+        if isinstance(gest_value_right, (int, np.integer)):
+            if gest_value_right == 5:
+                return True
+            if gest_value_right == 4:
+                return False
+            return None
+
+        # string mapping
+        if isinstance(gest_value_right, str):
+            name = gest_value_right.strip()
+            if name == "Thumb_Up":
+                return True
+            if name == "Thumb_Down":
+                return False
+            return None
+
+    return None
+
 
 # -----------------------------
 # Config
 # -----------------------------
 BASE_W, BASE_H = 1280, 720
-FONT_PATH = "Fonts/TA_8bit/TA_8_bit.ttf"
+FONT_PATH = "assets/fonts/"
+font_ta_8 = FONT_PATH + "TA_8bit/TA_8_bit.ttf"
 
 TYPE_SPEED = 30
-WAIT_DURATION = 2.0
+WAIT_DURATION = 5
 
 KEY_TRUE = pygame.K_y
 KEY_FALSE = pygame.K_n
@@ -25,7 +60,7 @@ KEY_FULLSCREEN = pygame.K_f
 # -----------------------------
 # Helpers
 # -----------------------------
-def safe_font(text_tool: Text, size: int, font_path: str = FONT_PATH):
+def safe_font(text_tool: Text, size: int, font_path: str = font_ta_8):
     try:
         return text_tool.font(font_path, size)
     except:
@@ -41,6 +76,11 @@ def make_fonts(text_tool: Text, w, h):
     font_hint = safe_font(text_tool, max(12, int(25 * r)))
     font_score_big = safe_font(text_tool, max(12, int(80 * r)))
     return r, font_th, font_en, font_hint, font_score_big
+
+def make_font(text_tool: Text, w, h, size: int):
+    r = get_ratio(w, h)
+    font = safe_font(text_tool, max(12, int(size * r)))
+    return font
 
 def typewriter_step(text: str, index: float, speed: float, dt: float):
     if index < len(text):
@@ -150,29 +190,20 @@ screen = pygame.display.set_mode((BASE_W, BASE_H), pygame.RESIZABLE)
 pygame.display.set_caption("English Quiz - Time & Key Control")
 clock = pygame.time.Clock()
 
-quiz_list = load_quiz("json/quiz.json")
+quiz_list = load_quiz("static/quiz.json")
 state = QuizState(quiz_list=quiz_list)
 reset_for_question(state)
 
 fullscreen = False
 running = True
 
+gesture_cooldown = 0.0
+GESTURE_COOLDOWN_TIME = 1  # กันตอบซ้ำ 0.8 วิ
+
 while running:
     dt = clock.tick(60) / 1000.0
     win_w, win_h = screen.get_size()
     ratio, font_th, font_en, font_hint, font_score_big = make_fonts(text_tool, win_w, win_h)
-
-
-    frame = video.read()
-    if frame is None:
-        break
-    
-    gest = gesture.recognition(frame)
-
-    if "Left" in gest:
-        print(f'Left: {gest["Left"]}')
-    elif "Right" in gest:
-        print(f'Right: {gest["Right"]}')
 
     # -----------------------------
     # Events
@@ -199,6 +230,22 @@ while running:
     # -----------------------------
     # Update
     # -----------------------------
+    frame = video.read()
+    if frame is None:
+        break
+
+    gesture_cooldown = max(0.0, gesture_cooldown - dt)
+    gest = gesture.recognition(frame)
+
+    if "Right" in gest and "Left" in gest  :
+        print(f'Right: {gest["Right"]}')
+
+        pred = gesture_to_pred(gest["Right"], gest["Left"])
+
+        if (not state.game_over) and (not state.answered_this_question) and (gesture_cooldown <= 0.0) and (pred is not None):
+            submit_answer(state, pred)
+            gesture_cooldown = GESTURE_COOLDOWN_TIME
+
     if not state.game_over:
         update_typing_and_timer(state, dt)
 
@@ -246,7 +293,7 @@ while running:
             text_tool.draw_text(screen, font_hint, hint, (win_w // 2, int(win_h * 0.70)), color="gray", center=True)
 
         score_msg = f"คะแนนของคุณ: {state.score} / {len(state.quiz_list)}"
-        text_tool.draw_text(screen, font_hint, score_msg, (20, int(20 * ratio)), color="lightgreen")
+        text_tool.draw_text(screen, font_hint, score_msg, (20, int(20 * win_h)), color="lightgreen")
 
     pygame.display.flip()
 
