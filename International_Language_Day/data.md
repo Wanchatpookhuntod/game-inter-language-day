@@ -15,4 +15,4 @@
 ## Hand landmark
 
 The hand landmark model bundle detects the keypoint localization of 21 hand-knuckle coordinates within the detected hand regions.
-![keypoint localization of 21](images/hand-landmarks.png)
+![keypoint localization of 21](assets/images/hand-landmarks.png)

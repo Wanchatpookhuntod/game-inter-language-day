@@ -6,13 +6,22 @@ import pygame
 import numpy as np
 
 class Gesture:
-    def __init__(self, model_path='assets/models/gesture_recognizer.task'):
+    def __init__(self, model_path='/Users/wanchatpookhuntod/Godot_Project/godot-basiic-000/addons/mediapipe/python/assets/gesture_recognizer.task'):
         self.model_path = model_path
         self.base_options = python.BaseOptions(model_asset_path=self.model_path)
         self.options = vision.GestureRecognizerOptions(base_options=self.base_options, num_hands=2)
         self.recognizer = vision.GestureRecognizer.create_from_options(self.options)
+        self.ept = 0
+        self.gesture_class = ["Unknown",
+                              "Closed_Fist",
+                              "Open_Palm",
+                              "Pointing_Up",
+                              "Thumb_Down",
+                              "Thumb_Up",
+                              "Victory",
+                              "ILoveYou"]
 
-    def recognition(self, frame):
+    def recognite(self, frame):
         self.rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         self.mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=self.rgb_frame)
 
@@ -37,32 +46,28 @@ class Gesture:
 
         return gesture_hand
     
-    def gesture_to_pred(gesture_value):
-        """
-        แปลง gesture เป็น True/False
-        รองรับทั้ง:
-        - string: "Thumb_Up" / "Thumb_Down"
-        - int: 5 / 4 (ถ้าคุณใช้โหมดเลข)
-        """
-        if gesture_value is None:
-            return None
+    def fix_gesture(self, gesture, dt, time_detect = 0.3):
+        # ตรวจสอบว่า gesture ที่ได้อยู่ใน class ที่รู้จักหรือไม่
+        if gesture in self.gesture_class:
+            self.ept += dt
+        else:
+            self.ept = 0
+        if self.ept > time_detect:
+            return gesture
+        return None
 
-        if isinstance(gesture_value, (int, np.integer)):
-            if gesture_value == 5:
-                return True
-            if gesture_value == 4:
-                return False
-            return None
+    
+    def gesture_to_pred(self,gesture_value):
+        if gesture_value is None:
+            return False
 
         if isinstance(gesture_value, str):
             name = gesture_value.strip()
-            if name == "Thumb_Up":
+            if name == self.gesture_class[5]:
                 return True
-            if name == "Thumb_Down":
+            if name ==  self.gesture_class[4]:
                 return False
-            return None
-
-        return None
+            return False
 
 class video_capture:
     def __init__(self):
@@ -120,7 +125,7 @@ if __name__ == "__main__":
             break
       
         # Ensure exact size for downstream processing/display
-        gest = gesture.recognition(frame)
+        gest = gesture.recognite(frame)
 
         if "Left" in gest:
             print(f'Left: {gest["Left"]}')

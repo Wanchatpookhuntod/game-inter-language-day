@@ -128,7 +128,8 @@ class QuizState:
     answered_this_question: bool = False  # กันการคิดคะแนนซ้ำ
 
     game_over: bool = False
-
+def start_questjion(state: QuizState):
+    state.quiz_index = 0
 
 def load_current_question(state: QuizState):
     item = state.quiz_list[state.quiz_index]
@@ -235,7 +236,7 @@ while running:
         break
 
     gesture_cooldown = max(0.0, gesture_cooldown - dt)
-    gest = gesture.recognition(frame)
+    gest = gesture.recognite(frame)
 
     if "Right" in gest and "Left" in gest  :
         print(f'Right: {gest["Right"]}')
