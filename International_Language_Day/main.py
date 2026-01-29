@@ -41,11 +41,13 @@ def main():
                 screen = pygame.display.set_mode((event.w, event.h), pygame.RESIZABLE)
                 continue
             if event.type == pygame.KEYDOWN and event.key == KEY_FULLSCREEN:
+
+
                 fullscreen = not fullscreen
                 screen = (
                     pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
                     if fullscreen
-                    else pygame.display.set_mode((BASE_W, BASE_H), pygame.RESIZABLE)
+                    else pygame.display.set_mode((BASE_W, BASEChul_H), pygame.RESIZABLE)
                 )
                 continue
 
