@@ -82,6 +82,8 @@ import os
 
 PATH = "json/user.json"
 
+GAME_SCORES_PATH = "static/game_scores.json"
+
 
 
 def load_quiz(path_file=None):
@@ -103,6 +105,50 @@ def load_json():
             return json.load(f)
     except:
         return []
+
+
+def load_game_scores(path_file: str = GAME_SCORES_PATH):
+    """Load game score entries from static/game_scores.json.
+
+    Expected schema per entry (best-effort):
+    {"name": str, "score": int, "level": int, "time": int}
+    """
+    try:
+        os.makedirs(os.path.dirname(path_file), exist_ok=True)
+        if not os.path.exists(path_file):
+            with open(path_file, "w", encoding="utf-8") as f:
+                json.dump([], f, ensure_ascii=False, indent=2)
+            return []
+        with open(path_file, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            return data if isinstance(data, list) else []
+    except Exception:
+        return []
+
+
+def append_game_score(
+    name: str,
+    score: int,
+    level: int = 1,
+    time: int = 0,
+    path_file: str = GAME_SCORES_PATH,
+):
+    """Append one score entry to static/game_scores.json."""
+    try:
+        rows = load_game_scores(path_file)
+        rows.append(
+            {
+                "name": str(name),
+                "score": int(score),
+                "level": int(level),
+                "time": int(time),
+            }
+        )
+        with open(path_file, "w", encoding="utf-8") as f:
+            json.dump(rows, f, ensure_ascii=False, indent=2)
+    except Exception:
+        # fail-safe: don't crash gameplay/UI if score cannot be saved
+        return
 
 def save_json(data, path_file=None):
     if path_file is None:

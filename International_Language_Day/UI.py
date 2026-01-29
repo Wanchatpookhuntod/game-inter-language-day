@@ -6,20 +6,48 @@ class Text:
         self.BASE_W = W
         self.BASE_H = H
     
-    def draw(self, screen:pygame, text:str, pos:tuple, size:int, color="white", alpha=255, center=False):
+    def draw(self, screen:pygame, text:str, pos:tuple, size:int, color="white", alpha=255, center=False, align=None, outline: int = 0, outline_color="black"):
+        # pygame.font.render ไม่ได้จัดการ tab ให้เหมือน terminal/editor
+        # เลยขยาย \t เป็น spaces เพื่อใช้จัดระยะได้
+        if isinstance(text, str):
+            text = text.expandtabs(4)
         w, h = screen.get_size()
         ratio = min(w / self.BASE_W, h/self.BASE_H)
         font = pygame.font.Font(self.path_8bit, max(12, int(size * ratio)))
         surface = font.render(text, True, color)
         surface.set_alpha(alpha)
 
+        outline_surface = None
+        outline_px = int(outline) if outline else 0
+        if outline_px > 0:
+            outline_surface = font.render(text, True, outline_color)
+            outline_surface.set_alpha(alpha)
+
         rect = surface.get_rect()
         pos = int(w * pos[0]), int(h * pos[1])
 
-        if center:
-            rect.center = pos
+        if align is None:
+            if center:
+                rect.center = pos
+            else:
+                rect.topleft = pos
         else:
-            rect.topleft = pos
+            a = str(align).lower()
+            if a == "center":
+                rect.center = pos
+            elif a == "right":
+                rect.topright = pos
+            else:
+                rect.topleft = pos
+
+        if outline_surface is not None:
+            # Draw simple stroke by blitting the text around the main position
+            for dx in range(-outline_px, outline_px + 1):
+                for dy in range(-outline_px, outline_px + 1):
+                    if dx == 0 and dy == 0:
+                        continue
+                    screen.blit(outline_surface, rect.move(dx, dy))
+
         screen.blit(surface, rect)
 
 class Button():
@@ -76,8 +104,15 @@ class Button():
 
 
 class Image:
-    def __init__(self, image_path, scale=1.0, BASE_W=1280, BASE_H=720):
+    def __init__(self, image_path, sub_rect=None, scale=1.0, BASE_W=1280, BASE_H=720):
+
         self.original_image = pygame.image.load(image_path).convert_alpha()
+
+        if sub_rect:
+            self.original_image = self.original_image.subsurface(
+                pygame.Rect(sub_rect)
+            )
+        
         self.BASE_W = BASE_W
         self.BASE_H = BASE_H
         self.scale = scale
@@ -269,6 +304,91 @@ class ImageVideo:
     def collidepoint(self, point):
         return self.rect.collidepoint(point)
 
+class SubSprite:
+    """
+    Subsurface-only sprite:
+    - รับ parent_surface ที่โหลดไว้แล้ว (ห้ามโหลดซ้ำ)
+    - crop ด้วย rect ได้ตลอดใน loop
+    - มีระบบ position แบบ normalized (0-1) เหมือนเดิม
+    """
+
+    def __init__(self, parent_surface: pygame.Surface, rect, scale=1.0, BASE_W=1280, BASE_H=720):
+        self.parent = parent_surface
+        self.BASE_W = BASE_W
+        self.BASE_H = BASE_H
+        self.scale = scale
+
+        self.x = 0.0
+        self.y = 0.0
+        self.center = False
+
+        self._src_rect = pygame.Rect(rect)
+        self._view = self.parent.subsurface(self._src_rect)  # view (ไม่ copy)
+
+        self.current_image = self._view
+        self.rect = self.current_image.get_rect()
+
+    # -----------------------------
+    # Crop / Change rect (ใช้ใน loop)
+    # -----------------------------
+    def set_rect(self, x, y, w, h):
+        self._src_rect.update(x, y, w, h)
+        # clamp กันหลุดขอบภาพแม่
+        self._src_rect.clamp_ip(self.parent.get_rect())
+        self._view = self.parent.subsurface(self._src_rect)
+        self.current_image = self._view
+
+    def set_rect_obj(self, rect: pygame.Rect):
+        self._src_rect = rect.copy()
+        self._src_rect.clamp_ip(self.parent.get_rect())
+        self._view = self.parent.subsurface(self._src_rect)
+        self.current_image = self._view
+
+    def get_source_rect(self):
+        return self._src_rect.copy()
+
+    # -----------------------------
+    # Position
+    # -----------------------------
+    def set_position(self, x, y, center=False):
+        self.x = x
+        self.y = y
+        self.center = center
+
+    # -----------------------------
+    # Scale / layout (เรียกตอน resize หรือก่อน draw ถ้าจำเป็น)
+    # -----------------------------
+    def update_layout(self, surface_size):
+        w, h = surface_size
+        ratio = min(w / self.BASE_W, h / self.BASE_H)
+
+        src_w, src_h = self._src_rect.size
+        new_w = max(1, int(src_w * self.scale * ratio))
+        new_h = max(1, int(src_h * self.scale * ratio))
+
+        # NOTE: subsurface คือ view; scale จะสร้าง Surface ใหม่ (ปกติ)
+        self.current_image = pygame.transform.scale(self._view, (new_w, new_h))
+        self.rect = self.current_image.get_rect()
+
+        px = int(w * self.x)
+        py = int(h * self.y)
+        if self.center:
+            self.rect.center = (px, py)
+        else:
+            self.rect.topleft = (px, py)
+
+    # -----------------------------
+    # Draw / Collision
+    # -----------------------------
+    def draw(self, surface):
+        current_image = self.current_image.copy()
+        surface.blit(self.current_image, self.rect)
+
+    def collidepoint(self, point):
+        return self.rect.collidepoint(point)
+
+    def set_alpha(self, alpha):
+        self.current_image.set_alpha(alpha)
 
 
 

@@ -1,10 +1,11 @@
 import pygame
 import sys
-from dataclasses import dataclass
 from UI import Text
 from manage_json import load_quiz
 from gestur_reg_game import Gesture, video_capture
 import numpy as np
+
+from quiz_state import QuizState
 
 gesture = Gesture()
 video = video_capture()
@@ -100,85 +101,8 @@ def parse_question(raw: str):
     return raw.strip(), ""
 
 
-# -----------------------------
-# Game State
-# -----------------------------
-@dataclass
-class QuizState:
-    quiz_list: list
-    quiz_index: int = 0
-    score: int = 0
-
-    # typing
-    char_index: float = 0.0
-    displayed_th: str = ""
-    typing_finished: bool = False
-
-    # timing
-    wait_timer: float = 0.0
-
-    # current question cache
-    question_th: str = ""
-    question_en: str = ""
-    answer_text: str = ""
-    answer_fact: bool = False
-
-    # answer
-    answer_pred: bool | None = None  # None = ไม่ตอบ
-    answered_this_question: bool = False  # กันการคิดคะแนนซ้ำ
-
-    game_over: bool = False
-def start_questjion(state: QuizState):
-    state.quiz_index = 0
-
-def load_current_question(state: QuizState):
-    item = state.quiz_list[state.quiz_index]
-    raw_q = item.get("คำถาม", "")
-    state.question_th, state.question_en = parse_question(raw_q)
-    state.answer_text = item.get("คำตอบ", "")
-    state.answer_fact = item.get("เฉลย", False)
-
-def reset_for_question(state: QuizState):
-    state.char_index = 0.0
-    state.displayed_th = ""
-    state.typing_finished = False
-    state.wait_timer = 0.0
-    state.answer_pred = None
-    state.answered_this_question = False
-    load_current_question(state)
-
-def go_next_question(state: QuizState):
-    if state.quiz_index < len(state.quiz_list) - 1:
-        state.quiz_index += 1
-        reset_for_question(state)
-    else:
-        state.game_over = True
-
 def submit_answer(state: QuizState, pred: bool):
-    # ให้ตอบได้ครั้งเดียวต่อข้อ
-    if state.game_over or state.answered_this_question:
-        return
-    state.answer_pred = pred
-    state.answered_this_question = True
-    if state.answer_pred == state.answer_fact:
-        state.score += 1
-    go_next_question(state)
-
-def update_typing_and_timer(state: QuizState, dt: float):
-    if state.game_over:
-        return
-
-    # typing
-    state.char_index, state.displayed_th, state.typing_finished = typewriter_step(
-        state.question_th, state.char_index, TYPE_SPEED, dt
-    )
-
-    # auto-next หลังพิมพ์เสร็จครบเวลา (ถ้ายังไม่ตอบ)
-    if state.typing_finished:
-        state.wait_timer += dt
-        if state.wait_timer >= WAIT_DURATION:
-            # ไม่ตอบ = ไม่ได้คะแนน และไปข้อถัดไป
-            go_next_question(state)
+    state.submit_answer(pred)
 
 
 # -----------------------------
@@ -193,7 +117,7 @@ clock = pygame.time.Clock()
 
 quiz_list = load_quiz("static/quiz.json")
 state = QuizState(quiz_list=quiz_list)
-reset_for_question(state)
+state.reset_for_question()
 
 fullscreen = False
 running = True
@@ -248,7 +172,7 @@ while running:
             gesture_cooldown = GESTURE_COOLDOWN_TIME
 
     if not state.game_over:
-        update_typing_and_timer(state, dt)
+        state.update_typing_and_timer(dt, TYPE_SPEED, WAIT_DURATION)
 
     # -----------------------------
     # Draw
